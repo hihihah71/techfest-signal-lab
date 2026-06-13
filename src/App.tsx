@@ -275,8 +275,23 @@ function Game({ image, keywords, targetCount, duration, selected, setSelected, o
       {renderKeywords(keywordGroups[0], 'left')}
       <motion.div className="game-art-center" initial={reducedMotion ? false : { opacity: 0, scale: .92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .8, ease: [0.22, 1, 0.36, 1] }}>
         <div className="art-halo" />
-        <div className="selection-orbit" style={{ '--selection-progress': `${(selected.length / targetCount) * 360}deg` } as CSSProperties}><span>{targetCount - selected.length}</span><small>REMAIN</small></div>
-        {sonarPulse > 0 && <motion.span key={sonarPulse} className="active-sonar-ping" initial={reducedMotion ? false : { opacity: .85, scale: .42 }} animate={{ opacity: 0, scale: 1.45 }} transition={{ duration: .8, ease: 'easeOut' }} />}
+        <div className="selection-orbit">
+          <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <rect className="selection-frame-track" x="1" y="1" width="98" height="98" pathLength="100" />
+            <motion.rect
+              className="selection-frame-value"
+              x="1"
+              y="1"
+              width="98"
+              height="98"
+              initial={false}
+              animate={{ strokeDashoffset: 392 * (1 - selected.length / targetCount) }}
+              transition={{ duration: .55, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </svg>
+          <span>{targetCount - selected.length}</span><small>REMAIN</small>
+        </div>
+        {sonarPulse > 0 && <motion.span key={sonarPulse} className="active-sonar-ping" initial={reducedMotion ? false : { opacity: .85, scale: .96 }} animate={{ opacity: 0, scale: 1.035 }} transition={{ duration: .8, ease: 'easeOut' }} />}
         <div className="image-reticle" aria-hidden="true" /><img src={image} alt="Hình ảnh bí ẩn cần giải mã" /><Scan className="corner-icon" /><span className="image-label">TF.SIG / VISUAL INPUT</span><div className="art-sweep" />
       </motion.div>
       {renderKeywords(keywordGroups[1], 'right')}

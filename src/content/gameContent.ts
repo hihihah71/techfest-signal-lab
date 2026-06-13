@@ -87,11 +87,24 @@ if (orphanImageIds.length > 0) {
   throw new Error(`Thiếu file keyword tương ứng cho ảnh: ${orphanImageIds.join(', ')}.`)
 }
 
+let gameBag: GameContent[] = []
+
+function refillGameBag(previousId?: string) {
+  gameBag = [...gameContents]
+  for (let index = gameBag.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1))
+    ;[gameBag[index], gameBag[swapIndex]] = [gameBag[swapIndex], gameBag[index]]
+  }
+
+  const nextIndex = gameBag.length - 1
+  if (gameBag.length > 1 && gameBag[nextIndex].id === previousId) {
+    ;[gameBag[nextIndex], gameBag[0]] = [gameBag[0], gameBag[nextIndex]]
+  }
+}
+
 export function pickRandomGame(previousId?: string) {
-  const candidates = gameContents.length > 1
-    ? gameContents.filter((game) => game.id !== previousId)
-    : gameContents
-  return candidates[Math.floor(Math.random() * candidates.length)]
+  if (gameBag.length === 0) refillGameBag(previousId)
+  return gameBag.pop() ?? gameContents[0]
 }
 
 export function shuffleKeywords(keywords: string[]) {
