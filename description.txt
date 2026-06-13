@@ -1,0 +1,11 @@
+Sử dụng taste skill trong lúc thiết kế ra web này
+
+Web này sẽ là một web trong sự kiện Tech Fest của chúng tôi (Nên có các dấu ấn liên quan đến Tech Fest)
+
+Web sẽ là việc dựa vào một hình ảnh trừu tượng để đoán ra 5 keywords (liên quan tới bức ảnh) đúng trong 20 keywords hiện trên màn hình, sau đó dựa vào số lượng từ đoán đúng thì sẽ được chọn prompt trong những prompt ban tổ chức cung cấp (Những prompt sẽ được input ở phần setting nào đó cũng như là có phần điểm tối thiểu để đạt được prompt đó, cũng như là tiêu đề, ...).
+
+Sau khi chọn được prompt mong muốn thì web sẽ bật cam để chụp một bức ảnh của người dùng, sau đó áp dụng prompt đưa cho AI để cho ra một bức ảnh đỉnh.
+
+Hiện tại thì chưa cho Key gen, tuy nhiên thì cứ code sẵn những phần nhập key API gen ảnh và các bên cung cấp khả thi, khi nào có sẽ bổ sung sau.
+
+Nếu như có thắc mắc về vấn đề gì, hay có ý kiến nâng cấp, bổ sung gì thì có thể nói trước khi bắt đầu code + design
