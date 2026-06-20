@@ -21,7 +21,10 @@ export async function generateImage(input: GenerateInput): Promise<string> {
     body: JSON.stringify(input),
   })
 
-  if (!response.ok) throw new Error('Không thể tạo ảnh. Hãy kiểm tra provider và API key.')
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: string } | null
+    throw new Error(data?.error || 'Không thể tạo ảnh. Hãy kiểm tra provider và API key.')
+  }
   const data = (await response.json()) as { imageUrl: string }
   return data.imageUrl
 }

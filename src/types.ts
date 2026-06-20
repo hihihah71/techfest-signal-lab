@@ -6,9 +6,11 @@ export type PromptTier = {
   description: string
   prompt: string
   minScore: number
+  previewImages?: string[]
+  referenceImages?: string[]
 }
 
-export type Provider = 'openai' | 'google' | 'stability' | 'custom'
+export type Provider = 'replicate' | 'openai' | 'google' | 'stability' | 'custom'
 
 export type Settings = {
   eventName: string

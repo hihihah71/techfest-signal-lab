@@ -1,6 +1,6 @@
 import {
-  ArrowLeft, ArrowRight, Camera, Check, ClockCountdown, DownloadSimple, Gear, Lock,
-  Play, Scan, ShareNetwork, Sparkle, UploadSimple, Warning,
+  ArrowLeft, ArrowRight, Camera, Check, ClockCountdown, Gear, ImageSquare, Lock,
+  Play, QrCode, Scan, Sparkle, UploadSimple, Warning,
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { CSSProperties } from 'react'
@@ -9,6 +9,7 @@ import { Brand } from './components/Brand'
 import { SettingsPanel } from './components/SettingsPanel'
 import { gameContents, pickRandomGame, shuffleKeywords } from './content/gameContent'
 import { generateImage } from './lib/imageProvider'
+import { sortPromptsByMinScore } from './lib/prompts'
 import { loadSettings, saveSettings } from './lib/settings'
 import { playSignalTone } from './lib/signalAudio'
 import type { PromptTier, Screen, Settings } from './types'
@@ -105,18 +106,32 @@ function App() {
   )
 }
 
+function createShuffledImageQueue(length: number, excludedIndex: number) {
+  const queue = Array.from({ length }, (_, index) => index)
+    .filter((index) => index !== excludedIndex)
+
+  for (let index = queue.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1))
+    ;[queue[index], queue[swapIndex]] = [queue[swapIndex], queue[index]]
+  }
+
+  return queue
+}
+
 function Landing({ images, onStart }: { images: string[], onStart: () => void }) {
-  const [activeImage, setActiveImage] = useState(0)
+  const [activeImage, setActiveImage] = useState(() => Math.floor(Math.random() * images.length))
   const [transition, setTransition] = useState<{ from: number, to: number, id: number } | null>(null)
-  const activeImageRef = useRef(0)
+  const activeImageRef = useRef(activeImage)
   const transitionIdRef = useRef(0)
 
   useEffect(() => {
     if (images.length < 2) return
     let finishTimer: number | undefined
+    let imageQueue = createShuffledImageQueue(images.length, activeImageRef.current)
     const timer = window.setInterval(() => {
       const from = activeImageRef.current
-      const to = (from + 1) % images.length
+      if (imageQueue.length === 0) imageQueue = createShuffledImageQueue(images.length, from)
+      const to = imageQueue.pop() ?? from
       transitionIdRef.current += 1
       setTransition({ from, to, id: transitionIdRef.current })
       finishTimer = window.setTimeout(() => {
@@ -316,7 +331,8 @@ function Score({ realKeywords, score, maxScore, selected, onContinue, onRetry }:
 
 function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prompts: PromptTier[], score: number, selected: PromptTier | null, onSelect: (item: PromptTier) => void, onContinue: () => void }) {
   const reducedMotion = useReducedMotion()
-  const maxScore = Math.max(5, ...prompts.map((item) => item.minScore))
+  const sortedPrompts = sortPromptsByMinScore(prompts)
+  const maxScore = Math.max(5, ...sortedPrompts.map((item) => item.minScore))
   const signalStrength = Math.min(100, Math.max(0, (score / maxScore) * 100))
 
   return <div className="prompt-layout">
@@ -332,29 +348,35 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
         <span className="unlock-meter-track"><motion.i initial={reducedMotion ? false : { scaleX: 0 }} animate={{ scaleX: signalStrength / 100 }} transition={{ duration: .9, delay: .2, ease: [0.22, 1, 0.36, 1] }} /></span>
       </div>
     </motion.div>
-    <div className="prompt-list">{prompts.map((item, index) => {
-      const locked = score < item.minScore
-      const isSelected = selected?.id === item.id
-      return <motion.button
-        key={item.id}
-        disabled={locked}
-        onClick={() => onSelect(item)}
-        className={`prompt-option ${isSelected ? 'selected' : ''} ${locked ? 'locked' : 'unlocked'}`}
-        style={{ '--prompt-delay': `${index * 150}ms` } as CSSProperties}
-        initial={reducedMotion ? false : { opacity: 0, x: 42, filter: 'blur(8px)' }}
-        animate={{ opacity: locked ? .46 : 1, x: 0, filter: 'blur(0px)' }}
-        transition={{ duration: .55, delay: reducedMotion ? 0 : .16 + index * .12, ease: [0.22, 1, 0.36, 1] }}
-        whileHover={!locked && !reducedMotion ? { x: 10, scale: 1.012 } : undefined}
-        whileTap={!locked && !reducedMotion ? { scale: .985 } : undefined}
-      >
-        <span className="prompt-energy" aria-hidden="true" />
-        <span className="prompt-index">{String(index + 1).padStart(2, '0')}</span>
-        <div className="prompt-copy"><h3>{item.title}</h3><p>{item.description}</p></div>
-        <span className="prompt-score">{locked ? <><Lock /> CẦN {item.minScore}/5</> : isSelected ? <><Check /> ĐÃ CHỌN</> : `MỞ KHÓA ${item.minScore}/5`}</span>
-        <span className="prompt-state-glyph" aria-hidden="true">{locked ? <Lock /> : isSelected ? <Check /> : <ArrowRight />}</span>
-      </motion.button>
-    })}</div>
-    <motion.button className="button primary prompt-next" disabled={!selected} onClick={onContinue} animate={selected && !reducedMotion ? { boxShadow: ['0 0 0 rgba(185,242,39,0)', '0 0 34px rgba(185,242,39,.32)', '0 0 0 rgba(185,242,39,0)'] } : undefined} transition={{ duration: 1.8, repeat: Infinity }}>Vào photo booth <Camera /><ArrowRight /></motion.button>
+    <div className="prompt-choice-panel">
+      <div className="prompt-list">{sortedPrompts.map((item, index) => {
+        const locked = score < item.minScore
+        const isSelected = selected?.id === item.id
+        const previewImage = item.previewImages?.[0]
+        return <motion.button
+          key={item.id}
+          disabled={locked}
+          onClick={() => onSelect(item)}
+          className={`prompt-option ${isSelected ? 'selected' : ''} ${locked ? 'locked' : 'unlocked'}`}
+          style={{ '--prompt-delay': `${index * 150}ms` } as CSSProperties}
+          initial={reducedMotion ? false : { opacity: 0, x: 42, filter: 'blur(8px)' }}
+          animate={{ opacity: locked ? .46 : 1, x: 0, filter: 'blur(0px)' }}
+          transition={{ duration: .55, delay: reducedMotion ? 0 : .16 + index * .12, ease: [0.22, 1, 0.36, 1] }}
+          whileHover={!locked && !reducedMotion ? { x: 10, scale: 1.012 } : undefined}
+          whileTap={!locked && !reducedMotion ? { scale: .985 } : undefined}
+        >
+          <span className="prompt-energy" aria-hidden="true" />
+          <span className="prompt-index">{String(index + 1).padStart(2, '0')}</span>
+          <span className={`prompt-preview ${previewImage ? 'has-image' : ''}`} aria-hidden="true">
+            {previewImage ? <img src={previewImage} alt="" /> : <ImageSquare />}
+          </span>
+          <div className="prompt-copy"><h3>{item.title}</h3><p>{item.description}</p></div>
+          <span className="prompt-score">{locked ? <><Lock /> CẦN {item.minScore}/5</> : isSelected ? <><Check /> ĐÃ CHỌN</> : `MỞ KHÓA ${item.minScore}/5`}</span>
+          <span className="prompt-state-glyph" aria-hidden="true">{locked ? <Lock /> : isSelected ? <Check /> : <ArrowRight />}</span>
+        </motion.button>
+      })}</div>
+      <motion.button className="button primary prompt-next" disabled={!selected} onClick={onContinue} animate={selected && !reducedMotion ? { boxShadow: ['0 0 0 rgba(185,242,39,0)', '0 0 34px rgba(185,242,39,.32)', '0 0 0 rgba(185,242,39,0)'] } : undefined} transition={{ duration: 1.8, repeat: Infinity }}>Vào photo booth <Camera /><ArrowRight /></motion.button>
+    </div>
   </div>
 }
 
@@ -376,7 +398,12 @@ function CameraStage({ prompt, error, onBack, onCapture }: { prompt: PromptTier,
     const video = videoRef.current
     if (!video || !video.videoWidth) return
     const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight
-    canvas.getContext('2d')?.drawImage(video, 0, 0); playSignalTone('capture'); onCapture(canvas.toDataURL('image/jpeg', 0.9))
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.translate(canvas.width, 0)
+    context.scale(-1, 1)
+    context.drawImage(video, 0, 0)
+    playSignalTone('capture'); onCapture(canvas.toDataURL('image/jpeg', 0.9))
   }, [onCapture])
 
   useEffect(() => {
@@ -402,12 +429,21 @@ function CameraStage({ prompt, error, onBack, onCapture }: { prompt: PromptTier,
 }
 
 function Generating({ portrait, prompt }: { portrait: string, prompt: PromptTier }) {
-  return <div className="generating-layout"><div className="processing-image"><img src={portrait} alt="Ảnh đang được xử lý" /><div className="dna-grid" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} style={{ '--cell-delay': `${(index % 8) * .08 + Math.floor(index / 8) * .04}s` } as CSSProperties} />)}</div><div className="processing-scan" /></div><div className="generating-copy"><Sparkle weight="fill" /><span className="kicker">ANALYZING SUBJECT</span><h2>Đang giải mã<br />DNA hình ảnh.</h2><div className="analysis-meter"><span><i /></span><code>RECONSTRUCTING / {prompt.title.toUpperCase()}</code></div><div className="process-list"><span className="done"><Check /> Đã nhận diện chân dung</span><span className="active"><i /> Đang dựng thế giới ánh sáng</span><span><i /> Hoàn thiện chi tiết</span></div><p>Quá trình này có thể mất vài giây.</p></div></div>
+  const spinDuration = useReducedMotion() ? 4.8 : 1.25
+  return <div className="generating-layout"><div className="processing-image"><img src={portrait} alt="Ảnh đang được xử lý" /><div className="dna-grid" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} style={{ '--cell-delay': `${(index % 8) * .08 + Math.floor(index / 8) * .04}s` } as CSSProperties} />)}</div><div className="processing-orbit" aria-hidden="true"><motion.i animate={{ rotate: 360 }} transition={{ duration: spinDuration, repeat: Infinity, ease: 'linear' }} /><motion.b animate={{ rotate: -360 }} transition={{ duration: spinDuration * 1.7, repeat: Infinity, ease: 'linear' }} /><span>PROCESSING</span></div><div className="processing-scan" /></div><div className="generating-copy"><Sparkle weight="fill" /><span className="kicker">ANALYZING SUBJECT</span><h2>Đang giải mã<br />DNA hình ảnh.</h2><div className="analysis-meter"><span><i /></span><code>RECONSTRUCTING / {prompt.title.toUpperCase()}</code></div><div className="process-list"><span className="done"><Check /> Đã nhận diện chân dung</span><span className="active"><i /> Đang dựng thế giới ánh sáng</span><span><i /> Hoàn thiện chi tiết</span></div><p>Quá trình này có thể mất vài giây.</p></div></div>
 }
 
 function Result({ image, prompt, demo, onReset }: { image: string, prompt: PromptTier, demo: boolean, onReset: () => void }) {
-  const download = () => { const link = document.createElement('a'); link.href = image; link.download = `techfest-${prompt.id}.jpg`; link.click() }
-  return <div className="result-layout"><div className="result-image"><img src={image} alt={`Kết quả ${prompt.title}`} />{demo && <span className="demo-badge">DEMO MODE · ẢNH GỐC</span>}</div><div className="result-copy"><span className="kicker">SIGNAL COMPLETE</span><h2>Bạn là<br /><em>{prompt.title}.</em></h2><p>{demo ? 'API key chưa được cấu hình nên hệ thống đang hiển thị ảnh chụp làm kết quả mẫu.' : 'Tác phẩm AI độc nhất của bạn đã sẵn sàng.'}</p><div className="actions vertical"><button className="button primary" onClick={download}><DownloadSimple /> Tải tác phẩm</button><button className="button secondary" onClick={() => navigator.share?.({ title: 'Tech Fest Signal Lab', text: `Tôi vừa trở thành ${prompt.title}!` })}><ShareNetwork /> Chia sẻ</button><button className="text-button" onClick={onReset}>Bắt đầu lượt mới</button></div></div></div>
+  const canQrDownload = /^https?:\/\//.test(image)
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=12&data=${encodeURIComponent(image)}`
+
+  return <div className="result-layout"><div className="result-image"><img src={image} alt={`Kết quả ${prompt.title}`} />{demo && <span className="demo-badge">DEMO MODE · ẢNH GỐC</span>}</div><div className="result-copy"><span className="kicker">SIGNAL COMPLETE</span><h2>Bạn là<br /><em>{prompt.title}.</em></h2><p>{demo ? 'API key chưa được cấu hình nên hệ thống đang hiển thị ảnh chụp làm kết quả mẫu.' : 'Quét mã QR để tải tác phẩm về điện thoại.'}</p>
+    <div className="result-qr-card">
+      <div className="result-qr-frame">{canQrDownload ? <img src={qrUrl} alt="QR tải ảnh kết quả" /> : <QrCode />}</div>
+      <div><strong>SCAN TO DOWNLOAD</strong><span>{canQrDownload ? 'Mở camera điện thoại và quét mã để mở ảnh, sau đó lưu về máy.' : 'Ảnh demo đang là data URL nội bộ nên chưa thể tạo QR tải từ thiết bị khác.'}</span></div>
+    </div>
+    <button className="text-button" onClick={onReset}>Bắt đầu lượt mới</button>
+  </div></div>
 }
 
 export default App
