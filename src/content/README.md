@@ -39,3 +39,25 @@ Schema của mỗi file JSON:
 Không đặt một từ đồng thời trong cả hai danh sách. Web tự trộn từ và lấy số đáp án cần chọn từ số phần tử trong `real_keywords`.
 
 Khi build, web tự tìm tất cả file JSON hợp lệ và chọn ngẫu nhiên một câu đố cho mỗi lượt mới. Khi có ít nhất hai câu đố, web không chọn lại ngay câu vừa chơi.
+
+## Prompt va anh mau
+
+Prompt mac dinh nam trong:
+
+```text
+src/content/prompts/prompts.json
+src/content/prompts/images/<prompt-id>/preview/
+src/content/prompts/images/<prompt-id>/reference/
+```
+
+- `preview/`: anh hien thi cho nguoi dung o man chon prompt.
+- `reference/`: anh gui kem prompt toi Nano Banana.
+
+Vi du prompt co id `portal-zero` thi dat anh nhu sau:
+
+```text
+src/content/prompts/images/portal-zero/preview/1.png
+src/content/prompts/images/portal-zero/reference/1.png
+```
+
+Nhung file nay nam trong repo nen co the commit va push len GitHub.

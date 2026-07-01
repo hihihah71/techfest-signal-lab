@@ -6,16 +6,20 @@ export type PromptTier = {
   description: string
   prompt: string
   minScore: number
+  variant?: 'football-player'
+  playerName?: string
   previewImages?: string[]
   referenceImages?: string[]
 }
 
 export type Provider = 'replicate' | 'openai' | 'google' | 'stability' | 'custom'
+export type ReplicateModelId = 'google/nano-banana-2' | 'google/nano-banana-pro'
 
 export type Settings = {
   eventName: string
   gameDurationSeconds: number
   provider: Provider
+  replicateModel: ReplicateModelId
   apiKey: string
   endpoint: string
   prompts: PromptTier[]

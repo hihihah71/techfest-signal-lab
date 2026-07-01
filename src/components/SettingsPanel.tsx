@@ -6,7 +6,7 @@ import type { PromptTier, Settings } from '../types'
 type Props = {
   initial: Settings
   onClose: () => void
-  onSave: (settings: Settings) => void
+  onSave: (settings: Settings) => Promise<void>
 }
 
 type ImageField = 'previewImages' | 'referenceImages'
@@ -56,6 +56,8 @@ export function SettingsPanel({ initial, onClose, onSave }: Props) {
     return { ...cloned, prompts: sortPromptsByMinScore(cloned.prompts) }
   })
   const [uploadError, setUploadError] = useState('')
+  const [saveError, setSaveError] = useState('')
+  const [saving, setSaving] = useState(false)
   const [promptDraft, setPromptDraft] = useState<PromptTier | null>(null)
 
   const updatePrompt = (index: number, field: keyof PromptTier, value: string | number | string[]) => {
@@ -176,6 +178,18 @@ export function SettingsPanel({ initial, onClose, onSave }: Props) {
     setPromptDraft(null)
   }
 
+  const saveToFiles = async () => {
+    setSaveError('')
+    setSaving(true)
+    try {
+      await onSave({ ...draft, prompts: sortPromptsByMinScore(draft.prompts) })
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Không thể lưu cấu hình.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Cài đặt chương trình">
@@ -195,11 +209,18 @@ export function SettingsPanel({ initial, onClose, onSave }: Props) {
                 <option value="stability">Stability AI</option><option value="custom">Custom endpoint</option>
               </select>
             </label>
+            <label>Model Replicate
+              <select value={draft.replicateModel} onChange={(e) => setDraft({ ...draft, replicateModel: e.target.value as Settings['replicateModel'] })}>
+                <option value="google/nano-banana-2">Google Nano Banana 2</option>
+                <option value="google/nano-banana-pro">Google Nano Banana Pro</option>
+              </select>
+            </label>
             <label>API key<input type="password" placeholder="r8_..." value={draft.apiKey} onChange={(e) => setDraft({ ...draft, apiKey: e.target.value })} /></label>
             <label>Endpoint tùy chỉnh<input placeholder="Chỉ dùng khi chọn Custom endpoint" value={draft.endpoint} onChange={(e) => setDraft({ ...draft, endpoint: e.target.value })} /></label>
           </div>
-          <p className="security-note">Ảnh preview chỉ hiển thị cho người dùng khi chọn prompt. Ảnh reference AI mới được gửi cùng chân dung tới Nano Banana.</p>
+          <p className="security-note">Ảnh preview chỉ hiển thị cho người dùng khi chọn prompt. Ảnh reference AI mới được gửi cùng chân dung tới Nano Banana. Muốn commit prompt/ảnh lên GitHub thì thêm vào src/content/prompts thay vì chỉ chỉnh qua UI.</p>
           {uploadError && <p className="inline-error settings-error"><X /> {uploadError}</p>}
+          {saveError && <p className="inline-error settings-error"><X /> {saveError}</p>}
 
           <div className="prompt-editor-title">
             <div><span className="kicker">REWARD LOGIC</span><h3>Prompt theo điểm</h3></div>
@@ -235,7 +256,7 @@ export function SettingsPanel({ initial, onClose, onSave }: Props) {
             ))}
           </div>
         </div>
-        <footer className="settings-actions"><button className="button secondary" onClick={onClose}>Hủy</button><button className="button primary" onClick={() => onSave({ ...draft, prompts: sortPromptsByMinScore(draft.prompts) })}>Lưu cấu hình</button></footer>
+        <footer className="settings-actions"><button className="button secondary" onClick={onClose}>Hủy</button><button className="button primary" disabled={saving} onClick={() => { void saveToFiles() }}>{saving ? 'Đang lưu...' : 'Lưu vào file'}</button></footer>
       </section>
 
       {promptDraft && <div className="prompt-create-backdrop" role="presentation">

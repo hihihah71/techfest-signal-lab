@@ -7,6 +7,12 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Brand } from './components/Brand'
 import { SettingsPanel } from './components/SettingsPanel'
+import {
+  createFootballPlayerPrompt,
+  footballPlayerPromptId,
+  footballPlayers,
+  footballPromptOption,
+} from './content/footballPlayers'
 import { gameContents, pickRandomGame, shuffleKeywords } from './content/gameContent'
 import { generateImage } from './lib/imageProvider'
 import { sortPromptsByMinScore } from './lib/prompts'
@@ -101,7 +107,7 @@ function App() {
       </AnimatePresence>
 
       <footer className="footer"><span>FPT AI CLUB × TECH FEST</span><span>CREATE WHAT'S NEXT</span></footer>
-      {settingsOpen && <SettingsPanel initial={settings} onClose={() => setSettingsOpen(false)} onSave={(next) => { setSettings(next); saveSettings(next); setSettingsOpen(false) }} />}
+      {settingsOpen && <SettingsPanel initial={settings} onClose={() => setSettingsOpen(false)} onSave={async (next) => { await saveSettings(next); setSettings(next); setSettingsOpen(false) }} />}
     </main>
   )
 }
@@ -149,7 +155,7 @@ function Landing({ images, onStart }: { images: string[], onStart: () => void })
   return <div className="landing-layout">
     <div className="landing-copy">
       <span className="kicker">INTERACTIVE AI EXPERIENCE</span>
-      <h1 className="kinetic-title" data-text="GIẢI MÃ TÍN HIỆU">Giải mã<br />tín hiệu.<br /><em>Trở thành</em> tác phẩm.</h1>
+      <h1 className="kinetic-title" data-text="MỖI TÍN HIỆU">Mỗi tín hiệu,<br />một sắc thái<br /><em>nghệ thuật.</em></h1>
       <p>Chọn 5 từ khóa ẩn trong một hình ảnh trừu tượng. Điểm số của bạn sẽ mở khóa phiên bản AI độc nhất.</p>
       <button className="button primary large decode-cta" onClick={onStart}><span aria-hidden="true" /><Play weight="fill" /> Bắt đầu giải mã</button>
     </div>
@@ -329,9 +335,10 @@ function Score({ realKeywords, score, maxScore, selected, onContinue, onRetry }:
   </div>
 }
 
-function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prompts: PromptTier[], score: number, selected: PromptTier | null, onSelect: (item: PromptTier) => void, onContinue: () => void }) {
+function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prompts: PromptTier[], score: number, selected: PromptTier | null, onSelect: (item: PromptTier | null) => void, onContinue: () => void }) {
   const reducedMotion = useReducedMotion()
-  const sortedPrompts = sortPromptsByMinScore(prompts)
+  const [footballOpen, setFootballOpen] = useState(selected?.variant === 'football-player')
+  const sortedPrompts = sortPromptsByMinScore([footballPromptOption, ...prompts.filter((item) => item.id !== footballPlayerPromptId)])
   const maxScore = Math.max(5, ...sortedPrompts.map((item) => item.minScore))
   const signalStrength = Math.min(100, Math.max(0, (score / maxScore) * 100))
 
@@ -351,13 +358,22 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
     <div className="prompt-choice-panel">
       <div className="prompt-list">{sortedPrompts.map((item, index) => {
         const locked = score < item.minScore
-        const isSelected = selected?.id === item.id
+        const isFootball = item.id === footballPlayerPromptId
+        const isSelected = isFootball ? footballOpen || selected?.variant === 'football-player' : selected?.id === item.id
         const previewImage = item.previewImages?.[0]
         return <motion.button
           key={item.id}
           disabled={locked}
-          onClick={() => onSelect(item)}
-          className={`prompt-option ${isSelected ? 'selected' : ''} ${locked ? 'locked' : 'unlocked'}`}
+          onClick={() => {
+            if (isFootball) {
+              setFootballOpen(true)
+              onSelect(null)
+              return
+            }
+            setFootballOpen(false)
+            onSelect(item)
+          }}
+          className={`prompt-option ${isSelected ? 'selected' : ''} ${locked ? 'locked' : 'unlocked'} ${isFootball ? 'football-trigger' : ''}`}
           style={{ '--prompt-delay': `${index * 150}ms` } as CSSProperties}
           initial={reducedMotion ? false : { opacity: 0, x: 42, filter: 'blur(8px)' }}
           animate={{ opacity: locked ? .46 : 1, x: 0, filter: 'blur(0px)' }}
@@ -375,6 +391,31 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
           <span className="prompt-state-glyph" aria-hidden="true">{locked ? <Lock /> : isSelected ? <Check /> : <ArrowRight />}</span>
         </motion.button>
       })}</div>
+      {footballOpen && <motion.div
+        className="football-player-panel"
+        initial={reducedMotion ? false : { opacity: 0, y: 16, filter: 'blur(8px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: .42, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="football-player-head">
+          <span>FOOTBALL LEGENDS</span>
+          <strong>{selected?.variant === 'football-player' ? selected.playerName : 'Chọn cầu thủ muốn đứng cùng'}</strong>
+        </div>
+        <div className="football-player-grid">
+          {footballPlayers.map((player) => {
+            const isPlayerSelected = selected?.variant === 'football-player' && selected.playerName === player.name
+            return <button
+              key={player.id}
+              type="button"
+              className={`football-player-chip ${isPlayerSelected ? 'selected' : ''}`}
+              onClick={() => onSelect(createFootballPlayerPrompt(player))}
+            >
+              <span>{player.name}</span>
+              {isPlayerSelected ? <Check /> : <ArrowRight />}
+            </button>
+          })}
+        </div>
+      </motion.div>}
       <motion.button className="button primary prompt-next" disabled={!selected} onClick={onContinue} animate={selected && !reducedMotion ? { boxShadow: ['0 0 0 rgba(185,242,39,0)', '0 0 34px rgba(185,242,39,.32)', '0 0 0 rgba(185,242,39,0)'] } : undefined} transition={{ duration: 1.8, repeat: Infinity }}>Vào photo booth <Camera /><ArrowRight /></motion.button>
     </div>
   </div>

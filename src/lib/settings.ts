@@ -13,22 +13,28 @@ export function loadSettings(): Settings {
       ...defaultSettings,
       ...parsed,
       gameDurationSeconds: Math.max(10, Math.min(300, Number(parsed.gameDurationSeconds) || defaultSettings.gameDurationSeconds)),
-      prompts: sortPromptsByMinScore((parsed.prompts || defaultSettings.prompts).map((prompt) => ({
-          ...prompt,
-          previewImages: Array.isArray(prompt.previewImages)
-            ? prompt.previewImages
-            : Array.isArray(prompt.referenceImages) ? prompt.referenceImages : [],
-          referenceImages: Array.isArray(prompt.previewImages) && Array.isArray(prompt.referenceImages) ? prompt.referenceImages : [],
-        }))),
+      prompts: sortPromptsByMinScore(defaultSettings.prompts),
     }
   } catch {
     return defaultSettings
   }
 }
 
-export function saveSettings(settings: Settings) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+export async function saveSettings(settings: Settings) {
+  const normalized = {
     ...settings,
     prompts: sortPromptsByMinScore(settings.prompts),
+  }
+  const response = await fetch('/api/save-settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(normalized),
+  })
+  const data = (await response.json().catch(() => null)) as { error?: string } | null
+  if (!response.ok) throw new Error(data?.error || 'Không thể ghi prompt xuống file.')
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    ...normalized,
+    prompts: undefined,
   }))
 }
