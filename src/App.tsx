@@ -203,6 +203,7 @@ function Game({ image, keywords, targetCount, duration, selected, setSelected, o
   const reducedMotion = useReducedMotion()
   const [timeLeft, setTimeLeft] = useState(duration)
   const [sonarPulse, setSonarPulse] = useState(0)
+  const [submitHint, setSubmitHint] = useState('')
   const expiredRef = useRef(false)
   const onSubmitRef = useRef(onSubmit)
   onSubmitRef.current = onSubmit
@@ -225,6 +226,7 @@ function Game({ image, keywords, targetCount, duration, selected, setSelected, o
   }, [])
 
   const toggle = (word: string) => {
+    setSubmitHint('')
     if (selected.includes(word)) {
       setSelected(selected.filter((item) => item !== word))
       playSignalTone('deselect')
@@ -235,6 +237,16 @@ function Game({ image, keywords, targetCount, duration, selected, setSelected, o
       setSonarPulse((pulse) => pulse + 1)
     }
   }
+
+  const handleSubmit = () => {
+    if (selected.length !== targetCount) {
+      setSubmitHint(`Can chon du ${targetCount} tu truoc khi khoa dap an.`)
+      playSignalTone('deselect')
+      return
+    }
+    onSubmit()
+  }
+
   const midpoint = Math.ceil(keywords.length / 2)
   const keywordGroups = [keywords.slice(0, midpoint), keywords.slice(midpoint)]
   const progress = Math.max(0, (timeLeft / duration) * 100)
@@ -314,6 +326,7 @@ function Game({ image, keywords, targetCount, duration, selected, setSelected, o
       {renderKeywords(keywordGroups[0], 'left')}
       <motion.div className="game-art-center" initial={reducedMotion ? false : { opacity: 0, scale: .92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .8, ease: [0.22, 1, 0.36, 1] }}>
         <div className="art-halo" />
+        <div className="game-image-shell">
         <div className="selection-orbit">
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
             <rect className="selection-frame-track" x="1" y="1" width="98" height="98" pathLength="100" />
@@ -332,12 +345,14 @@ function Game({ image, keywords, targetCount, duration, selected, setSelected, o
         </div>
         {sonarPulse > 0 && <motion.span key={sonarPulse} className="active-sonar-ping" initial={reducedMotion ? false : { opacity: .85, scale: .96 }} animate={{ opacity: 0, scale: 1.035 }} transition={{ duration: .8, ease: 'easeOut' }} />}
         <div className="image-reticle" aria-hidden="true" /><img src={image} alt="Hình ảnh bí ẩn cần giải mã" /><Scan className="corner-icon" /><span className="image-label">TF.SIG / VISUAL INPUT</span><div className="art-sweep" />
+        </div>
       </motion.div>
       {renderKeywords(keywordGroups[1], 'right')}
     </div>
     <div className="game-controls">
       <div className="selection-count"><strong>{String(selected.length).padStart(2, '0')}</strong><span>/ {String(targetCount).padStart(2, '0')}<br />ĐÃ CHỌN</span></div>
-      <button className="button primary submit" disabled={selected.length !== targetCount} onClick={onSubmit}>Khóa đáp án <ArrowRight /></button>
+      <button type="button" className={`button primary submit ${selected.length !== targetCount ? 'needs-selection' : ''}`} onClick={handleSubmit}>Khóa đáp án <ArrowRight /></button>
+      {submitHint && <span className="game-submit-hint">{submitHint}</span>}
     </div>
   </div>
 }

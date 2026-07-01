@@ -196,7 +196,7 @@ body { min-height: 0; }
   height: 100%;
   min-height: 0;
   max-width: 1720px;
-  grid-template-columns:minmax(180px,1fr) minmax(400px,min(58cqw,100cqh)) minmax(180px,1fr);
+  grid-template-columns:minmax(180px,1fr) minmax(500px,min(68cqw,122cqh)) minmax(180px,1fr);
   gap:clamp(6px,.8cqw,14px);
   container: constellation / size;
 }
@@ -204,8 +204,9 @@ body { min-height: 0; }
 .signal-axis { position: absolute; z-index: 0; pointer-events: none; opacity: .18; }
 .signal-axis.horizontal { left: 8%; right: 8%; top: 50%; height: 1px; background: linear-gradient(90deg,transparent,var(--acid),transparent); }
 .signal-axis.vertical { top: 4%; bottom: 4%; left: 50%; width: 1px; background: linear-gradient(transparent,var(--acid),transparent); }
-.game-art-center { width:min(100%,100cqh);height:auto;max-height:100%;justify-self:center;box-shadow:0 24px 90px rgba(0,0,0,.76),-18px 0 90px rgba(66,184,255,.1),18px 0 110px rgba(118,87,255,.1); }
-.game-art-center img { will-change: transform; }
+.game-art-center { width:min(100%,122cqh);height:100%;max-height:100%;justify-self:center;box-shadow:none;pointer-events:none; }
+.game-image-shell { max-height:100%;box-shadow:0 24px 90px rgba(0,0,0,.76),-18px 0 90px rgba(66,184,255,.1),18px 0 110px rgba(118,87,255,.1),0 0 0 10px rgba(255,255,255,.015);pointer-events:none; }
+.game-image-shell img { max-height:min(100%,68cqh);will-change:filter; }
 .selection-orbit { position:absolute; z-index:5; inset:0; pointer-events:none; }
 .selection-orbit svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 .selection-orbit rect { vector-effect:non-scaling-stroke; fill:none; stroke-width:4px; }
@@ -226,7 +227,7 @@ body { min-height: 0; }
 .keyword-cloud.right .floating-keyword-node:nth-child(odd) { margin-left:clamp(0px,2.2cqw,34px); }
 .floating-keyword > span { font-size:10px; }
 .floating-keyword b { font-size:clamp(11px,min(1.02cqw,1.86cqh),16px);line-height:1.18; }
-.game-controls { min-height: 0; gap: clamp(12px,2cqw,22px); }
+.game-controls { min-height: 0; gap: clamp(12px,2cqw,22px); z-index:100; pointer-events:auto; }
 .game-controls .selection-count { margin: 0; }.game-controls .selection-count strong { font-size: clamp(28px,min(3cqw,5cqh),42px); }
 .game-controls .submit { min-height: clamp(42px,6.5cqh,52px); }
 
