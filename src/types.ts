@@ -6,8 +6,9 @@ export type PromptTier = {
   description: string
   prompt: string
   minScore: number
-  variant?: 'football-player'
+  variant?: 'football-player' | 'football-card' | 'anime-crossover' | 'manga-awakening'
   playerName?: string
+  optionName?: string
   previewImages?: string[]
   referenceImages?: string[]
 }

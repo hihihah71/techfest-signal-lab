@@ -25,7 +25,7 @@ export const footballPromptOption = {
   id: footballPlayerPromptId,
   title: 'Đứng cùng cầu thủ',
   description: 'Chọn một siêu sao bóng đá và bước vào poster sân vận động điện ảnh.',
-  minScore: 1,
+  minScore: 0,
   prompt: 'Dynamic football superstar poster prompt. Select a player to generate the final prompt.',
   previewImages: footballPreviewImages,
 }

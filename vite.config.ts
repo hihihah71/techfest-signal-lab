@@ -7,6 +7,8 @@ type PromptTierPayload = {
   description?: string
   minScore?: number
   prompt?: string
+  variant?: string
+  playerName?: string
   previewImages?: string[]
   referenceImages?: string[]
 }
@@ -391,7 +393,7 @@ async function generateWithReplicate(payload: GenerateRequest) {
   const referenceRole = referenceImages.length > 0
     ? 'Image 2 and any later images = composition, pose, background layout, style, lighting, material, and visual reference only. Do not borrow facial features from Image 2 or later images.'
     : 'No extra visual reference image is attached. Use the selected prompt text for style and composition only, while Image 1 remains the identity reference.'
-  const prompt = `CRITICAL IDENTITY LOCK:
+  const prompt = payload.selectedPrompt?.variant ? basePrompt : `CRITICAL IDENTITY LOCK:
   Image 1 is the only authoritative identity reference for the real human participant. Preserve the same person from Image 1: face shape, facial proportions, eyes, nose, mouth, jawline, skin tone family, age impression, gender presentation, and natural likeness. The final face must still be clearly recognizable as the person in Image 1.
   
   PREMIUM FACE ENHANCEMENT:

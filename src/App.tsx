@@ -8,6 +8,24 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Brand } from './components/Brand'
 import { SettingsPanel } from './components/SettingsPanel'
 import {
+  animeCharacters,
+  animeCrossoverPromptId,
+  animeCrossoverPromptOption,
+  createAnimeCrossoverPrompt,
+  createMangaAwakeningPrompt,
+  mangaAwakeningPromptId,
+  mangaAwakeningPromptOption,
+  mangaAwakeningStyles,
+} from './content/animePrompts'
+import {
+  cardClubs,
+  cardNations,
+  cardPositions,
+  createFootballCardPrompt,
+  footballCardPromptId,
+  footballCardPromptOption,
+} from './content/footballCards'
+import {
   createFootballPlayerPrompt,
   footballPlayerPromptId,
   footballPlayers,
@@ -338,7 +356,25 @@ function Score({ realKeywords, score, maxScore, selected, onContinue, onRetry }:
 function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prompts: PromptTier[], score: number, selected: PromptTier | null, onSelect: (item: PromptTier | null) => void, onContinue: () => void }) {
   const reducedMotion = useReducedMotion()
   const [footballOpen, setFootballOpen] = useState(selected?.variant === 'football-player')
-  const sortedPrompts = sortPromptsByMinScore([footballPromptOption, ...prompts.filter((item) => item.id !== footballPlayerPromptId)])
+  const [cardOpen, setCardOpen] = useState(selected?.variant === 'football-card')
+  const [animeOpen, setAnimeOpen] = useState(selected?.variant === 'anime-crossover')
+  const [awakeningOpen, setAwakeningOpen] = useState(selected?.variant === 'manga-awakening')
+  const [cardName, setCardName] = useState('')
+  const [cardPosition, setCardPosition] = useState(cardPositions[0])
+  const [cardNation, setCardNation] = useState(cardNations[0])
+  const [cardClub, setCardClub] = useState(cardClubs[0])
+  const sortedPrompts = sortPromptsByMinScore([
+    footballPromptOption,
+    footballCardPromptOption,
+    animeCrossoverPromptOption,
+    mangaAwakeningPromptOption,
+    ...prompts.filter((item) => ![
+      footballPlayerPromptId,
+      footballCardPromptId,
+      animeCrossoverPromptId,
+      mangaAwakeningPromptId,
+    ].includes(item.id)),
+  ])
   const maxScore = Math.max(5, ...sortedPrompts.map((item) => item.minScore))
   const signalStrength = Math.min(100, Math.max(0, (score / maxScore) * 100))
 
@@ -356,10 +392,21 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
       </div>
     </motion.div>
     <div className="prompt-choice-panel">
-      <div className="prompt-list">{sortedPrompts.map((item, index) => {
+      {!footballOpen && !cardOpen && !animeOpen && !awakeningOpen && <div className="prompt-list">{sortedPrompts.map((item, index) => {
         const locked = score < item.minScore
         const isFootball = item.id === footballPlayerPromptId
-        const isSelected = isFootball ? footballOpen || selected?.variant === 'football-player' : selected?.id === item.id
+        const isCard = item.id === footballCardPromptId
+        const isAnime = item.id === animeCrossoverPromptId
+        const isAwakening = item.id === mangaAwakeningPromptId
+        const isSelected = isFootball
+          ? footballOpen || selected?.variant === 'football-player'
+          : isCard
+            ? cardOpen || selected?.variant === 'football-card'
+            : isAnime
+              ? animeOpen || selected?.variant === 'anime-crossover'
+              : isAwakening
+                ? awakeningOpen || selected?.variant === 'manga-awakening'
+                : selected?.id === item.id
         const previewImage = item.previewImages?.[0]
         return <motion.button
           key={item.id}
@@ -367,13 +414,43 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
           onClick={() => {
             if (isFootball) {
               setFootballOpen(true)
+              setCardOpen(false)
+              setAnimeOpen(false)
+              setAwakeningOpen(false)
+              onSelect(null)
+              return
+            }
+            if (isCard) {
+              setCardOpen(true)
+              setFootballOpen(false)
+              setAnimeOpen(false)
+              setAwakeningOpen(false)
+              onSelect(null)
+              return
+            }
+            if (isAnime) {
+              setAnimeOpen(true)
+              setFootballOpen(false)
+              setCardOpen(false)
+              setAwakeningOpen(false)
+              onSelect(null)
+              return
+            }
+            if (isAwakening) {
+              setAwakeningOpen(true)
+              setFootballOpen(false)
+              setCardOpen(false)
+              setAnimeOpen(false)
               onSelect(null)
               return
             }
             setFootballOpen(false)
+            setCardOpen(false)
+            setAnimeOpen(false)
+            setAwakeningOpen(false)
             onSelect(item)
           }}
-          className={`prompt-option ${isSelected ? 'selected' : ''} ${locked ? 'locked' : 'unlocked'} ${isFootball ? 'football-trigger' : ''}`}
+          className={`prompt-option ${isSelected ? 'selected' : ''} ${locked ? 'locked' : 'unlocked'} ${isFootball || isCard || isAnime || isAwakening ? 'football-trigger' : ''}`}
           style={{ '--prompt-delay': `${index * 150}ms` } as CSSProperties}
           initial={reducedMotion ? false : { opacity: 0, x: 42, filter: 'blur(8px)' }}
           animate={{ opacity: locked ? .46 : 1, x: 0, filter: 'blur(0px)' }}
@@ -390,7 +467,7 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
           <span className="prompt-score">{locked ? <><Lock /> CẦN {item.minScore}/5</> : isSelected ? <><Check /> ĐÃ CHỌN</> : `MỞ KHÓA ${item.minScore}/5`}</span>
           <span className="prompt-state-glyph" aria-hidden="true">{locked ? <Lock /> : isSelected ? <Check /> : <ArrowRight />}</span>
         </motion.button>
-      })}</div>
+      })}</div>}
       {footballOpen && <motion.div
         className="football-player-panel"
         initial={reducedMotion ? false : { opacity: 0, y: 16, filter: 'blur(8px)' }}
@@ -399,6 +476,7 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
       >
         <div className="football-player-head">
           <span>FOOTBALL LEGENDS</span>
+          <button type="button" onClick={() => { setFootballOpen(false); onSelect(null) }}>Quay lại</button>
           <strong>{selected?.variant === 'football-player' ? selected.playerName : 'Chọn cầu thủ muốn đứng cùng'}</strong>
         </div>
         <div className="football-player-grid">
@@ -412,6 +490,78 @@ function PromptSelect({ prompts, score, selected, onSelect, onContinue }: { prom
             >
               <span>{player.name}</span>
               {isPlayerSelected ? <Check /> : <ArrowRight />}
+            </button>
+          })}
+        </div>
+      </motion.div>}
+      {cardOpen && <motion.div
+        className="football-player-panel trading-card-panel"
+        initial={reducedMotion ? false : { opacity: 0, y: 16, filter: 'blur(8px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: .42, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="football-player-head">
+          <span>TRADING CARD</span>
+          <button type="button" onClick={() => { setCardOpen(false); onSelect(null) }}>Quay lại</button>
+          <strong>{selected?.variant === 'football-card' ? selected.title : 'Tạo card chỉ số cầu thủ'}</strong>
+        </div>
+        <div className="trading-card-form">
+          <label>Player Name<input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="Nhập tên trên card" /></label>
+          <label>Position<select value={cardPosition} onChange={(event) => setCardPosition(event.target.value)}>{cardPositions.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label>Nation<select value={cardNation} onChange={(event) => setCardNation(event.target.value)}>{cardNations.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label>Club<select value={cardClub} onChange={(event) => setCardClub(event.target.value)}>{cardClubs.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <button type="button" className="button primary trading-card-create" disabled={!cardName.trim()} onClick={() => onSelect(createFootballCardPrompt({ playerName: cardName, position: cardPosition, nation: cardNation, club: cardClub }))}>Tạo card <Sparkle /></button>
+          <p>Rating, theme, color và các chỉ số PAC/SHO/PAS/DRI/DEF/PHY sẽ được random cao mỗi lần tạo.</p>
+        </div>
+      </motion.div>}
+      {animeOpen && <motion.div
+        className="football-player-panel anime-option-panel"
+        initial={reducedMotion ? false : { opacity: 0, y: 16, filter: 'blur(8px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: .42, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="football-player-head">
+          <span>ANIME CROSSOVER</span>
+          <button type="button" onClick={() => { setAnimeOpen(false); onSelect(null) }}>Quay lai</button>
+          <strong>{selected?.variant === 'anime-crossover' ? selected.optionName : 'Chon nhan vat anime'}</strong>
+        </div>
+        <div className="football-player-grid anime-option-grid">
+          {animeCharacters.map((character) => {
+            const isCharacterSelected = selected?.variant === 'anime-crossover' && selected.optionName === character.name
+            return <button
+              key={character.id}
+              type="button"
+              className={`football-player-chip ${isCharacterSelected ? 'selected' : ''}`}
+              onClick={() => onSelect(createAnimeCrossoverPrompt(character))}
+            >
+              <span>{character.name}</span>
+              {isCharacterSelected ? <Check /> : <ArrowRight />}
+            </button>
+          })}
+        </div>
+      </motion.div>}
+      {awakeningOpen && <motion.div
+        className="football-player-panel anime-option-panel"
+        initial={reducedMotion ? false : { opacity: 0, y: 16, filter: 'blur(8px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: .42, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="football-player-head">
+          <span>MANGA AWAKENING</span>
+          <button type="button" onClick={() => { setAwakeningOpen(false); onSelect(null) }}>Quay lai</button>
+          <strong>{selected?.variant === 'manga-awakening' ? selected.optionName : 'Chon style thuc tinh'}</strong>
+        </div>
+        <div className="football-player-grid anime-option-grid">
+          {mangaAwakeningStyles.map((style) => {
+            const isStyleSelected = selected?.variant === 'manga-awakening' && selected.optionName === style.awakeningTheme
+            return <button
+              key={style.id}
+              type="button"
+              className={`football-player-chip ${isStyleSelected ? 'selected' : ''}`}
+              onClick={() => onSelect(createMangaAwakeningPrompt(style))}
+            >
+              <span>{style.awakeningTheme}</span>
+              {isStyleSelected ? <Check /> : <ArrowRight />}
             </button>
           })}
         </div>
