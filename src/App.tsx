@@ -180,7 +180,7 @@ function Landing({ images, onStart }: { images: string[], onStart: () => void })
     <div className="hero-art">
       <i className="hero-corner-frame" aria-hidden="true" />
       <img src={images[activeImage]} alt="Tác phẩm trong thư viện tín hiệu" />
-      {transition && <div key={transition.id} className="archive-transition" aria-hidden="true">
+      {transition && <div key={transition.id} className="archive-transition" style={{ '--transition-image': `url(${images[transition.to]})` } as CSSProperties} aria-hidden="true">
         <img className="archive-old-image" src={images[transition.from]} alt="" />
         <div className="data-wipe-grid">{Array.from({ length: 48 }, (_, index) => <i key={index} style={{ '--pixel-delay': `${(index % 8) * 13}ms`, '--pixel-shift': `${((index % 3) - 1) * 12}px` } as CSSProperties} />)}</div>
         <div className="glitch-storm"><i /><i /><i /><i /><i /></div>
