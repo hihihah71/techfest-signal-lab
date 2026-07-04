@@ -1,0 +1,14 @@
+# Tech Fest Signal Lab is a Node.js/Vite project, not a Python project.
+# JavaScript dependencies are defined in package.json and locked in package-lock.json.
+
+Node.js >= 22
+npm >= 10
+
+# Install dependencies:
+# npm install
+
+# Run locally:
+# npm run dev
+
+# Build:
+# npm run build
